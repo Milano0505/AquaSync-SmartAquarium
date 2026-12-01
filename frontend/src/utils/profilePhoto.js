@@ -18,13 +18,6 @@ export function validateProfilePhotoFile(file) {
     }
 }
 
-// preview aman
-export function createSafePreviewUrl(file) {
-    validateProfilePhotoFile(file);
-    const previewUrl = URL.createObjectURL(file);
-    return previewUrl.startsWith("blob:") ? previewUrl : null;
-}
-
 // photo url
 export function createProfilePhotoDataUrl(file) {
     try {

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { registerAccount } from "../api/backendApi";
+import AvatarPreview from "../components/AvatarPreview";
 import {
     CameraIcon,
     ChevronLeftIcon,
@@ -14,7 +15,7 @@ import {
 import { ErrorAlert, InputField, PrimaryButton, SuccessAlert } from "../components/UiKit";
 import { useAuth } from "../context/AuthContext";
 import { getInitials } from "../utils/displayFormatters";
-import { createProfilePhotoDataUrl, createSafePreviewUrl } from "../utils/profilePhoto";
+import { createProfilePhotoDataUrl, validateProfilePhotoFile } from "../utils/profilePhoto";
 
 // register page
 export default function RegisterPage() {
@@ -25,7 +26,6 @@ export default function RegisterPage() {
         password: "",
         confirmPassword: "",
     });
-    const [avatarPreviewUrl, setAvatarPreviewUrl] = useState(null);
     const [avatarFile, setAvatarFile] = useState(null);
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
@@ -34,14 +34,6 @@ export default function RegisterPage() {
     const { completeSignIn } = useAuth();
     const navigate = useNavigate();
     const avatarFileInputRef = useRef();
-
-    // revoke preview
-    useEffect(
-        () => () => {
-            if (avatarPreviewUrl?.startsWith("blob:")) URL.revokeObjectURL(avatarPreviewUrl);
-        },
-        [avatarPreviewUrl],
-    );
 
     // update field
     const updateFormField = fieldName => event =>
@@ -52,13 +44,14 @@ export default function RegisterPage() {
         const file = event.target.files[0];
         if (!file) return;
         try {
-            const previewUrl = createSafePreviewUrl(file);
+            validateProfilePhotoFile(file);
+            setErrorMessage("");
             setAvatarFile(file);
-            setAvatarPreviewUrl(previewUrl);
         } catch (error) {
             setErrorMessage(error instanceof Error ? error.message : "Could not load the selected photo.");
         }
     };
+
 
     // submit register
     const handleRegisterSubmit = async event => {
@@ -154,8 +147,8 @@ export default function RegisterPage() {
                             onClick={() => avatarFileInputRef.current?.click()}
                             className="w-20 h-20 rounded-full overflow-hidden border-2 border-dashed border-slate-300 flex items-center justify-center bg-slate-50 hover:border-blue-400 transition-colors relative group"
                         >
-                            {avatarPreviewUrl ? (
-                                <img src={avatarPreviewUrl} alt="avatar" className="w-full h-full object-cover" />
+                            {avatarFile ? (
+                                <AvatarPreview file={avatarFile} />
                             ) : registerForm.fullName ? (
                                 <div className="w-full h-full bg-blue-500 flex items-center justify-center text-white text-2xl font-bold">
                                     {getInitials(registerForm.fullName)}
