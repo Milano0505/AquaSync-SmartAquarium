@@ -9,6 +9,7 @@
 #include <OneWire.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <time.h>
 #include "secrets.h" // kredensial
 
@@ -349,8 +350,14 @@ String buildApiUrl(const char* path) {
 // kirim HTTP
 int sendHttpRequest(const char* path, const String& body, String& response, uint32_t timeoutMs = HTTP_DEFAULT_TIMEOUT_MS) {
     HTTPClient http;
+    WiFiClientSecure secureClient; // TLS
     http.setTimeout(timeoutMs);
-    http.begin(buildApiUrl(path));
+    if (String(API_BASE_URL).startsWith("https://")) {
+        secureClient.setInsecure(); // tanpa verifikasi CA
+        http.begin(secureClient, buildApiUrl(path));
+    } else {
+        http.begin(buildApiUrl(path));
+    }
     http.addHeader("x-device-key", DEVICE_KEY);
     if (body.length()) http.addHeader("Content-Type", "application/json");
     int code = body.length() ? http.POST(body) : http.GET();
