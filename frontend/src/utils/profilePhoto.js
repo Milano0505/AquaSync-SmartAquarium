@@ -5,13 +5,32 @@ const MAX_PHOTO_DIMENSION_PX = 256;
 // max compressed
 const MAX_COMPRESSED_PHOTO_BYTES = 180 * 1024;
 
-// photo url
-export function createProfilePhotoDataUrl(file) {
-    if (!file?.type?.startsWith("image/")) {
-        return Promise.reject(new Error("Choose a valid image file."));
+// tipe diizinkan
+const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+// validasi file
+export function validateProfilePhotoFile(file) {
+    if (!file || !ALLOWED_PHOTO_TYPES.includes(file.type)) {
+        throw new Error("Choose a JPEG, PNG, WebP, or GIF image.");
     }
     if (file.size > MAX_PHOTO_FILE_BYTES) {
-        return Promise.reject(new Error("Profile photos must be smaller than 10 MB."));
+        throw new Error("Profile photos must be smaller than 10 MB.");
+    }
+}
+
+// preview aman
+export function createSafePreviewUrl(file) {
+    validateProfilePhotoFile(file);
+    const previewUrl = URL.createObjectURL(file);
+    return previewUrl.startsWith("blob:") ? previewUrl : null;
+}
+
+// photo url
+export function createProfilePhotoDataUrl(file) {
+    try {
+        validateProfilePhotoFile(file);
+    } catch (error) {
+        return Promise.reject(error);
     }
 
     return new Promise((resolve, reject) => {

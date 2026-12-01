@@ -14,7 +14,7 @@ import {
 import { ErrorAlert, InputField, PrimaryButton, SuccessAlert } from "../components/UiKit";
 import { useAuth } from "../context/AuthContext";
 import { getInitials } from "../utils/displayFormatters";
-import { createProfilePhotoDataUrl } from "../utils/profilePhoto";
+import { createProfilePhotoDataUrl, createSafePreviewUrl } from "../utils/profilePhoto";
 
 // register page
 export default function RegisterPage() {
@@ -52,8 +52,9 @@ export default function RegisterPage() {
         const file = event.target.files[0];
         if (!file) return;
         try {
+            const previewUrl = createSafePreviewUrl(file);
             setAvatarFile(file);
-            setAvatarPreviewUrl(URL.createObjectURL(file));
+            setAvatarPreviewUrl(previewUrl);
         } catch (error) {
             setErrorMessage(error instanceof Error ? error.message : "Could not load the selected photo.");
         }

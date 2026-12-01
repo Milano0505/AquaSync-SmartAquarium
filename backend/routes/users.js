@@ -4,9 +4,11 @@ import { requireUserAuth } from "../middleware/auth.js";
 import { isUuid } from "../utils/access-roles.js";
 import { addUserNotification } from "../utils/notification-records.js";
 import { isValidProfilePhotoUrl } from "../utils/profile-photo-validation.js";
+import { userApiRateLimiter } from "../utils/rate-limiters.js";
 
 // router user
 const userRouter = Router();
+userRouter.use(userApiRateLimiter);
 userRouter.use(requireUserAuth);
 
 // profil user
