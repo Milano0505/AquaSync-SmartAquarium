@@ -3,9 +3,11 @@ import { queryDatabase, runInTransaction } from "../config/database.js";
 import { requireUserAuth } from "../middleware/auth.js";
 import { addUserNotification } from "../utils/notification-records.js";
 import { isValidProfilePhotoUrl } from "../utils/profile-photo-validation.js";
+import { authRateLimiter } from "../utils/rate-limiters.js";
 
 // router auth
 const authRouter = Router();
+authRouter.use(authRateLimiter);
 
 // profil sesi
 function toSessionProfile(row) {

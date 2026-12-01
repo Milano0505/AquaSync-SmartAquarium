@@ -8,6 +8,7 @@ import { isUuid, isValidAquariumId } from "../utils/access-roles.js";
 import { publishConfigChange } from "../utils/config-change-events.js";
 import { configFieldRules, validateTemperatureThresholds } from "../utils/config-validation.js";
 import { badRequestError, conflictError } from "../utils/http-errors.js";
+import { userApiRateLimiter } from "../utils/rate-limiters.js";
 import {
     addAquariumNotification,
     addUserNotification,
@@ -16,6 +17,7 @@ import {
 
 // router akuarium
 const aquariumRouter = Router();
+aquariumRouter.use(userApiRateLimiter);
 aquariumRouter.use(requireUserAuth);
 
 // kode unique

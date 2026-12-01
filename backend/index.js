@@ -16,6 +16,9 @@ const allowedOrigins = (process.env.FRONTEND_ORIGIN || "")
     .map(origin => origin.trim())
     .filter(Boolean);
 
+// IP di balik proxy
+if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
+
 // middleware cors
 app.use(
     cors({
