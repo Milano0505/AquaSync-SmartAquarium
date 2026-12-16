@@ -66,7 +66,7 @@ device/
 docs/code-reference.md     ±5.900 baris: tiap file, fungsi, dan query SQL dijelaskan
 ```
 
-**Cara tercepat memahami kode:** buka `docs/code-reference.md` dan cari nama fungsinya (Ctrl+F). Nomor barisnya bisa bergeser kalau kode berubah. Delapan file lain di `docs/*/` sengaja **masih kosong** (placeholder), jangan dianggap hilang.
+**Cara tercepat memahami kode:** buka `docs/code-reference.md` dan cari nama fungsinya (Ctrl+F). Nomor barisnya bisa bergeser kalau kode berubah. Tujuh file lain di `docs/*/` (arsitektur, device, backend, frontend) sudah terisi, dan `docs/deployment.md` berisi panduan deployment.
 
 ## 5. Cara kerja inti
 
@@ -152,7 +152,7 @@ pio run -d device                                              # compile firmwar
 1. Uji end-to-end di perangkat keras dan browser (prioritas tertinggi).
 2. Feeder di firmware (servo atau relay, jadwal, pelaporan status).
 3. Tes otomatis API (peran, pembatasan akuarium, validasi telemetri, long polling).
-4. Isi 8 file `docs/` yang kosong.
+4. Jaga 7 file `docs/*/` tetap sinkron dengan kode.
 5. `code-reference.md` perlu digenerate ulang setelah perubahan besar.
 
 **Risiko yang diketahui:** `API_BASE_URL` memakai `http://` (device key tidak terenkripsi, aman hanya untuk LAN). Cache di memori backend (token 30 detik, peran 5 menit, device key 5 menit) membuat data bisa basi jika ada lebih dari satu instance. Antrean offline hilang saat listrik mati. Flash firmware sudah ±74 %.
