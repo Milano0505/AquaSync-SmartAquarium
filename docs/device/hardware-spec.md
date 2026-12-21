@@ -88,7 +88,15 @@ flowchart TB
 
 ## Related Docs
 
-* **Start:** [README](../../README.md) | [System Overview](../architecture/system-overview.md) | [Data Flow](../architecture/data-flow.md)
-* **Device:** [Firmware Setup](firmware-setup.md)
-* **Backend:** [API Reference](../backend/api-reference.md) | [Database Schema](../backend/database-schema.md)
-* **Frontend & Ops:** [UI/UX Guide](../frontend/ui-ux-guide.md) | [Deployment](../deployment.md) | [Troubleshooting](../troubleshooting.md) | [Code Reference](../code-reference.md)
+* [README](../../README.md)
+* [System Overview](../architecture/system-overview.md)
+* [Telemetry & Control Data Flow](../architecture/data-flow.md)
+* [Authentication & Authorization](../architecture/auth-and-authorization.md)
+* [Firmware Setup & Operation](firmware-setup.md)
+* [API Reference](../backend/api-reference.md)
+* [Database Schema](../backend/database-schema.md)
+* [Web App Architecture](../frontend/web-architecture.md)
+* [Dashboard UI/UX Guide](../frontend/ui-ux-guide.md)
+* [Deployment Guide](../deployment.md)
+* [Troubleshooting Guide](../troubleshooting.md)
+* [Code Reference](../code-reference.md)

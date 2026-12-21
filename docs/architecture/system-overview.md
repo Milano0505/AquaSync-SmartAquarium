@@ -1,8 +1,18 @@
 # System Overview
 
-Smart Aquarium Control monitors water temperature, automates heating and lighting, and provides a web dashboard for remote monitoring and multi-user management.
+**Repository:** [github.com/Milano0505/WebDashboard-SmartAquarium](https://github.com/Milano0505/WebDashboard-SmartAquarium)
 
-## 1. Core Components
+## 1. Project Description (Problem & Solution)
+
+**Problem:** Keeping aquarium water at a safe temperature and maintaining consistent daily lighting manually requires constant attention. Temperature fluctuations, forgotten lights, or a stuck heater while nobody is home can stress or kill fish, and coordinating care among multiple caretakers lacks visibility and access control.
+
+**Solution:** Smart Aquarium Control automates temperature and lighting locally on an **ESP32** while giving users remote visibility, alerts, and multi-user management through a **React web dashboard** backed by **Express** and **Supabase PostgreSQL**:
+
+* **Local automation & safety:** The ESP32 samples a DS18B20 probe, switches heater/lamp relays using hysteresis and NTP schedules, queues telemetry in RAM during outages, and enforces a hardware-side heater shutoff (`>= 36 °C` or sensor fault) regardless of network status.
+* **Centralized backend & alerts:** Express validates all inputs, stores realtime state and throttled history, runs a background offline watchdog, and pushes config updates to ESP32 devices via HTTP long polling.
+* **Multi-tenant access:** Users sign in with Supabase Auth and interact with aquariums under per-aquarium roles (`owner`, `member`, `viewer`).
+
+## 2. Core Components
 
 | Component | Stack | Role |
 | --- | --- | --- |
@@ -11,28 +21,29 @@ Smart Aquarium Control monitors water temperature, automates heating and lightin
 | Database & Auth | Supabase (PostgreSQL + Auth) | Persists data and manages user login |
 | Frontend | React 19, Vite, Tailwind 4, React Router 7 | Web dashboard for monitoring, control, history, and alerts |
 
-## 2. Architecture Diagram
+## 3. Architecture Diagram
 
 ```mermaid
 flowchart LR
-    subgraph AQ["Aquarium"]
-        S["DS18B20"] --> E["ESP32"]
-        E --> R1["Heater Relay"]
-        E --> R2["Lamp Relay"]
-        E --> B["Buzzer"]
+    subgraph AQ["Aquarium (ESP32)"]
+        S["DS18B20"] -->|"1-Wire"| E["ESP32"]
+        E -->|"GPIO 18"| R1["Heater Relay"]
+        E -->|"GPIO 19"| R2["Lamp Relay"]
+        E -->|"GPIO 5"| B["Buzzer"]
     end
 
-    subgraph SRV["Server"]
-        BE["Express API"] -->|"SQL Pooler"| DB[("PostgreSQL")]
+    subgraph SRV["Backend & Data"]
+        BE["Express 5 API"] -->|"SQL Pooler"| DB[("PostgreSQL")]
         BE -->|"getClaims"| AU["Supabase Auth"]
     end
 
     FE["React Dashboard"] -->|"REST + JWT"| BE
     FE -->|"Login"| AU
     E -->|"HTTP + Key"| BE
+    E -.->|"NTP"| NTP["NTP Servers"]
 ```
 
-## 3. Core Design Rules
+## 4. Core Design Rules
 
 | Rule | Why |
 | --- | --- |
@@ -42,9 +53,9 @@ flowchart LR
 | **Multi-tenant per aquarium** | Shared database schema isolated by `aquarium_id`. One aquarium = one ESP32 device and one `owner`. |
 | **Locked contracts** | Endpoint paths, JSON keys, DB columns, env vars, NVS namespace (`aquarium`/`config`), and `localStorage` keys must stay stable for flashed devices. |
 
-## 4. Roles & Permissions
+## 5. Roles & Permissions
 
-Roles are calculated per request per aquarium (no global admin):
+Roles are calculated per request per aquarium (no global admin). See [Authentication & Authorization](auth-and-authorization.md) for full token, session, and code-level details.
 
 | Role | Who | Allowed Actions |
 | --- | --- | --- |
@@ -52,7 +63,7 @@ Roles are calculated per request per aquarium (no global admin):
 | `member` | Approved by owner | Change configs, trigger *Feed Now*, view history & alerts, export CSV, view members & device status, leave aquarium |
 | `viewer` | Any signed-in non-member | View dashboard & temperature chart, request to join |
 
-## 5. Known Limitations
+## 6. Known Limitations
 
 * **Feeder stub:** Dashboard and backend support feeder schedules and *Feed Now*, but the ESP32 firmware currently sends `feederStatus: "Idle"`.
 * **RAM offline queue:** Offline telemetry is stored in RAM (`backlogQueue`) and is lost if power fails.
@@ -61,7 +72,15 @@ Roles are calculated per request per aquarium (no global admin):
 
 ## Related Docs
 
-* **Start:** [README](../../README.md) | [Data Flow](data-flow.md)
-* **Device:** [Hardware Spec](../device/hardware-spec.md) | [Firmware Setup](../device/firmware-setup.md)
-* **Backend:** [API Reference](../backend/api-reference.md) | [Database Schema](../backend/database-schema.md)
-* **Frontend & Ops:** [UI/UX Guide](../frontend/ui-ux-guide.md) | [Deployment](../deployment.md) | [Troubleshooting](../troubleshooting.md) | [Code Reference](../code-reference.md)
+* [README](../../README.md)
+* [Telemetry & Control Data Flow](data-flow.md)
+* [Authentication & Authorization](auth-and-authorization.md)
+* [Hardware Spec & Pinout](../device/hardware-spec.md)
+* [Firmware Setup & Operation](../device/firmware-setup.md)
+* [API Reference](../backend/api-reference.md)
+* [Database Schema](../backend/database-schema.md)
+* [Web App Architecture](../frontend/web-architecture.md)
+* [Dashboard UI/UX Guide](../frontend/ui-ux-guide.md)
+* [Deployment Guide](../deployment.md)
+* [Troubleshooting Guide](../troubleshooting.md)
+* [Code Reference](../code-reference.md)

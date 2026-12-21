@@ -109,7 +109,15 @@ Frontend and ESP32 **never** connect to PostgreSQL directly. All data access goe
 
 ## Related Docs
 
-* **Start:** [README](../README.md) | [System Overview](architecture/system-overview.md) | [Data Flow](architecture/data-flow.md)
-* **Device:** [Hardware Spec](device/hardware-spec.md) | [Firmware Setup](device/firmware-setup.md)
-* **Backend:** [API Reference](backend/api-reference.md) | [Database Schema](backend/database-schema.md)
-* **Frontend & Ops:** [UI/UX Guide](frontend/ui-ux-guide.md) | [Troubleshooting](troubleshooting.md) | [Code Reference](code-reference.md)
+* [README](../README.md)
+* [System Overview](architecture/system-overview.md)
+* [Telemetry & Control Data Flow](architecture/data-flow.md)
+* [Authentication & Authorization](architecture/auth-and-authorization.md)
+* [Hardware Spec & Pinout](device/hardware-spec.md)
+* [Firmware Setup & Operation](device/firmware-setup.md)
+* [API Reference](backend/api-reference.md)
+* [Database Schema](backend/database-schema.md)
+* [Web App Architecture](frontend/web-architecture.md)
+* [Dashboard UI/UX Guide](frontend/ui-ux-guide.md)
+* [Troubleshooting Guide](troubleshooting.md)
+* [Code Reference](code-reference.md)

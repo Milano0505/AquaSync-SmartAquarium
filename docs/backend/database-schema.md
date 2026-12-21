@@ -23,20 +23,20 @@ erDiagram
     PROFILES ||--o{ NOTIFICATION_STATES : reads
 ```
 
-## 2. Tables Overview
+## 2. Tables & Columns
 
-| Table | Primary Key | Purpose & Key Constraints |
-| --- | --- | --- |
-| `profiles` | `id` (`uuid`, FK `auth.users`) | User profile (`full_name`, lowercase unique `email`, `photo_url`). Auto-created by trigger `on_auth_user_created`. |
-| `aquariums` | `id` (`text`, `^[A-Za-z0-9_-]{1,64}$`) | Tenant root. Stores `name`, JSONB configs (`hardware_info`, `temp_config`, `lighting_config`, `feeder_config`, `system_config`), and `feeder_last_triggered_at`. |
-| `aquarium_members` | `(aquarium_id, user_id)` | Membership (`role` ∈ `owner`, `member`). Partial unique index `aquarium_one_owner` enforces **1 owner per aquarium**. `viewer` is not stored. |
-| `aquarium_join_requests` | `id` (`uuid`) | Pending join requests, unique `(aquarium_id, user_id)`. Deleted when approved, rejected, or cancelled. |
-| `devices` | `id` (`uuid`) | Registered ESP32s. Unique `aquarium_id` (`devices_one_per_aquarium`) and unique `key_hash` (SHA-256). Plaintext key is never stored. |
-| `device_state` | `aquarium_id` (`text`) | Realtime snapshot (1 row/aquarium, auto-created by trigger `on_aquarium_created`). Separated from `aquariums` to avoid write contention on config rows. |
-| `telemetry_history` | `id` (`bigint` identity) | Historical readings (`temp` −10..60, states, `event`, `changes text[]`). Unique `(aquarium_id, recorded_at)` prevents backlog duplicates. |
-| `lighting_usage` | `(aquarium_id, day)` | Daily `on_seconds` / `off_seconds` in aquarium timezone (7-day retention). |
-| `notifications` | `id` (`uuid`) | `scope` = `aquarium` (shared) or `user` (personal). Optional unique `(aquarium_id, dedupe_key)` prevents duplicate alerts. |
-| `notification_states` | `(notification_id, user_id)` | Per-user `read_at` and `dismissed_at` timestamps. |
+| Table | Primary Key | Key Columns & Types | Purpose & Constraints |
+| --- | --- | --- | --- |
+| `profiles` | `id` (`uuid`, FK `auth.users`) | `full_name text`, `email text` (unique, lowercase), `photo_url text`, `created_at timestamptz`, `updated_at timestamptz` | User profile. Auto-created by trigger `on_auth_user_created`. |
+| `aquariums` | `id` (`text`, `^[A-Za-z0-9_-]{1,64}$`) | `name text`, `hardware_info jsonb`, `temp_config jsonb`, `lighting_config jsonb`, `feeder_config jsonb`, `system_config jsonb`, `feeder_last_triggered_at timestamptz`, `created_by uuid`, `created_at timestamptz`, `updated_at timestamptz` | Tenant root storing aquarium metadata and all JSONB control settings. |
+| `aquarium_members` | `(aquarium_id, user_id)` | `aquarium_id text`, `user_id uuid`, `role text` (`owner` \| `member`), `created_at timestamptz` | Membership per aquarium. Partial unique index `aquarium_one_owner` enforces **1 owner per aquarium**. `viewer` is not stored. |
+| `aquarium_join_requests` | `id` (`uuid`) | `aquarium_id text`, `user_id uuid`, `created_at timestamptz` | Pending join requests, unique `(aquarium_id, user_id)`. Deleted when approved, rejected, or cancelled. |
+| `devices` | `id` (`uuid`) | `aquarium_id text` (unique), `name text`, `key_hash text` (unique), `created_by uuid`, `created_at timestamptz` | Registered ESP32s. `devices_one_per_aquarium` enforces 1 device/aquarium. Stores SHA-256 `key_hash` only; plaintext key is never stored. |
+| `device_state` | `aquarium_id` (`text`) | `current_temp numeric(4,1)`, `heater_status text`, `led_status text`, `feeder_status text`, `last_updated timestamptz`, `offline_notified boolean`, `sensor_error_notified boolean`, `last_history_at timestamptz` | Realtime snapshot (1 row/aquarium, auto-created by trigger `on_aquarium_created`). Separated from `aquariums` to avoid write contention on config rows. |
+| `telemetry_history` | `id` (`bigint` identity) | `aquarium_id text`, `recorded_at timestamptz`, `temp numeric(4,1)` (`-10..60`), `heater_state text`, `led_state text`, `feeder_state text`, `event text`, `changes text[]` | Historical readings. Unique `(aquarium_id, recorded_at)` prevents backlog duplicates; indexed on `(aquarium_id, recorded_at desc)`. |
+| `lighting_usage` | `(aquarium_id, day)` | `aquarium_id text`, `day date`, `on_seconds numeric`, `off_seconds numeric` | Daily lamp ON/OFF duration in aquarium timezone (7-day rolling window). |
+| `notifications` | `id` (`uuid`) | `scope text` (`aquarium` \| `user`), `aquarium_id text`, `recipient_id uuid`, `actor_id uuid`, `actor_name text`, `title text`, `message text`, `type text` (`info` \| `alert` \| `success`), `dedupe_key text`, `created_at timestamptz` | Shared aquarium alerts or personal user alerts. Partial unique index `(aquarium_id, dedupe_key)` prevents duplicate alerts. |
+| `notification_states` | `(notification_id, user_id)` | `notification_id uuid`, `user_id uuid`, `read_at timestamptz`, `dismissed_at timestamptz` | Per-user read and dismiss tracking. |
 
 All aquarium-owned foreign keys use `ON DELETE CASCADE`; `created_by` / `actor_id` use `ON DELETE SET NULL`.
 
@@ -79,7 +79,15 @@ Tracks what changed compared to the previous record for the same aquarium (used 
 
 ## Related Docs
 
-* **Start:** [README](../../README.md) | [System Overview](../architecture/system-overview.md) | [Data Flow](../architecture/data-flow.md)
-* **Device:** [Hardware Spec](../device/hardware-spec.md) | [Firmware Setup](../device/firmware-setup.md)
-* **Backend:** [API Reference](api-reference.md)
-* **Frontend & Ops:** [UI/UX Guide](../frontend/ui-ux-guide.md) | [Deployment](../deployment.md) | [Troubleshooting](../troubleshooting.md) | [Code Reference](../code-reference.md)
+* [README](../../README.md)
+* [System Overview](../architecture/system-overview.md)
+* [Telemetry & Control Data Flow](../architecture/data-flow.md)
+* [Authentication & Authorization](../architecture/auth-and-authorization.md)
+* [Hardware Spec & Pinout](../device/hardware-spec.md)
+* [Firmware Setup & Operation](../device/firmware-setup.md)
+* [API Reference](api-reference.md)
+* [Web App Architecture](../frontend/web-architecture.md)
+* [Dashboard UI/UX Guide](../frontend/ui-ux-guide.md)
+* [Deployment Guide](../deployment.md)
+* [Troubleshooting Guide](../troubleshooting.md)
+* [Code Reference](../code-reference.md)
