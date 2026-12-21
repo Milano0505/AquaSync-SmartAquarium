@@ -1,6 +1,14 @@
 # Smart Aquarium Control (AquaSync)
 
-An IoT monitoring and control system for aquariums
+An IoT monitoring and control system for aquariums — [GitHub Repository](https://github.com/Milano0505/WebDashboard-SmartAquarium).
+
+## Project Description
+
+Maintaining a stable aquarium environment manually is error-prone: sudden water temperature swings, forgotten lighting schedules, or a faulty heater while the owner is away can harm aquatic life, and sharing aquarium care across multiple people is hard to coordinate.
+
+* **Continuous sensing & local fail-safe:** The ESP32 reads water temperature (DS18B20), automates heater hysteresis and daily lighting schedules, sounds a local buzzer on faults, and cuts off the heater if the sensor fails or water reaches `>= 36 °C`—even without Wi-Fi.
+* **Remote monitoring & control:** Users view live temperature, actuator states, historical telemetry, and alerts (including offline detection and abnormal restart reports) from any browser, and push config changes immediately via HTTP long polling.
+* **Multi-tenant collaboration:** Each aquarium has one `owner`, approved `member`s who can adjust controls, and `viewer`s who can monitor and request to join.
 
 ## System Architecture
 
@@ -22,8 +30,8 @@ An IoT monitoring and control system for aquariums
 1. **Clone the repository**
 
     ```bash
-    git clone <repository-url>
-    cd SmartAquarium
+    git clone https://github.com/Milano0505/WebDashboard-SmartAquarium.git
+    cd WebDashboard-SmartAquarium
     ```
 
 2. **Backend & database**
@@ -56,10 +64,12 @@ An IoT monitoring and control system for aquariums
 
 * [System Overview](docs/architecture/system-overview.md)
 * [Telemetry & Control Data Flow](docs/architecture/data-flow.md)
+* [Authentication & Authorization](docs/architecture/auth-and-authorization.md)
 * [Hardware Spec & Pinout](docs/device/hardware-spec.md)
 * [Firmware Setup & Operation](docs/device/firmware-setup.md)
 * [API Reference](docs/backend/api-reference.md)
 * [Database Schema](docs/backend/database-schema.md)
+* [Web App Architecture](docs/frontend/web-architecture.md)
 * [Dashboard UI/UX Guide](docs/frontend/ui-ux-guide.md)
 * [Deployment Guide](docs/deployment.md)
 * [Troubleshooting Guide](docs/troubleshooting.md)
