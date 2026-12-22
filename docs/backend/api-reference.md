@@ -112,7 +112,7 @@ Base path: `/api/hardware/:aquariumId`. Returns `401` for invalid key and `403` 
 | --- | --- | --- | --- |
 | `POST` | `/telemetry` | Submit live sensor & actuator state | `201 { "status": "received", "timestamp": "..." }` |
 | `POST` | `/telemetry/backlog` | Submit `1–50` queued offline readings | `201 { "accepted": n, "skipped": m }` |
-| `GET` | `/config?wait=2&v=<ver>` | Long-poll config (firmware uses `wait=2`, max `wait=25`) | `200` config JSON + `configVersion` |
+| `GET` | `/config?wait=20&v=<ver>` | Long-poll config (max `wait=25`) | `200` config JSON + `configVersion` |
 
 ### Telemetry Validation
 
@@ -136,7 +136,7 @@ Started once in `backend/index.js` via `startDeviceWatchdog()` when the server b
 
 ### Supporting In-Memory Services
 
-* **Config Long-Poll Hub (`backend/utils/config-change-events.js`):** Tracks a per-aquarium version `<serverBootId>.<counter>` and holds waiting `GET /config?wait=<s≤25>&v=<ver>` connections in memory (firmware sends `wait=2`). Any config `PATCH` or feeder trigger calls `publishConfigChange()`, immediately waking connected ESP32 devices.
+* **Config Long-Poll Hub (`backend/utils/config-change-events.js`):** Tracks a per-aquarium version `<serverBootId>.<counter>` and holds waiting `GET /config?wait=20&v=<ver>` connections in memory (max `wait=25`). Any config `PATCH` or feeder trigger calls `publishConfigChange()`, immediately waking connected ESP32 devices.
 * **Auth TTL Caches (`backend/middleware/auth.js` + `backend/utils/ttl-cache.js`):** Caches verified Supabase JWT claims (`30 s`, max 200 entries) and SHA-256 device-key lookups (`5 min`, cleared on rotate/revoke).
 
 ## 6. Common HTTP Status Codes

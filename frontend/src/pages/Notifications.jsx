@@ -30,7 +30,7 @@ export default function NotificationsPage({ onUnreadCountChange, onSuccessNotice
     const { activeAquariumId } = useAuth();
     // state
     const [notifications, setNotifications] = useState([]);
-    const [timezone, setTimezone] = useState("Asia/Manila");
+    const [timezone, setTimezone] = useState("Asia/Jakarta");
     const [isLoading, setIsLoading] = useState(true);
     const [loadError, setLoadError] = useState("");
     const [actionError, setActionError] = useState("");
@@ -43,7 +43,7 @@ export default function NotificationsPage({ onUnreadCountChange, onSuccessNotice
             .then(([notificationResult, aquarium]) => {
                 if (!isMounted) return;
                 setNotifications(notificationResult.notificationRecords);
-                setTimezone(aquarium?.systemConfig?.timezone || "Asia/Manila");
+                setTimezone(aquarium?.systemConfig?.timezone || "Asia/Jakarta");
             })
             .catch(error => isMounted && setLoadError(error.message || "Could not load notifications."))
             .finally(() => isMounted && setIsLoading(false));

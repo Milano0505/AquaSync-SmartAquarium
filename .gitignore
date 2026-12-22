@@ -14,7 +14,6 @@
 Thumbs.db
 .vscode/
 /temp/
-/backend/tests/
 /backend/supabase/.temp
 /backend/supabase/.branches
 /device/**/.pio

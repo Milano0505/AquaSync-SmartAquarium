@@ -1,6 +1,6 @@
 # Smart Aquarium Control (AquaSync)
 
-An IoT monitoring and control system for aquariums — [GitHub Repository](https://github.com/Milano0505/WebDashboard-SmartAquarium).
+An IoT monitoring and control system for aquariums — [GitHub Repository](https://github.com/Milano0505/AquaSync-SmartAquarium).
 
 ## Project Description
 
@@ -30,8 +30,8 @@ Maintaining a stable aquarium environment manually is error-prone: sudden water 
 1. **Clone the repository**
 
     ```bash
-    git clone https://github.com/Milano0505/WebDashboard-SmartAquarium.git
-    cd WebDashboard-SmartAquarium
+    git clone https://github.com/Milano0505/AquaSync-SmartAquarium.git
+    cd AquaSync-SmartAquarium
     ```
 
 2. **Backend & database**

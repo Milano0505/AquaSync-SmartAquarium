@@ -1,7 +1,7 @@
 # AGENTS.md: Smart Aquarium Control
 
 Konteks proyek untuk agen AI (Claude Code, GitHub Copilot, Antigravity, dll). Baca ini dulu sebelum mengubah kode.
-File ini **tidak masuk git** (ada di `.gitignore`). Pemilik: Milano. Percakapan memakai **bahasa Indonesia**.
+Pemilik: Milano. Percakapan memakai **bahasa Indonesia**.
 
 ## 1. Apa proyek ini
 
@@ -11,7 +11,7 @@ Sistem IoT akuarium, sekaligus tugas kuliah IoT/embedded.
 * **Backend** Node.js/Express menyimpan semuanya di **Supabase PostgreSQL**.
 * **Dashboard** React dipakai pengguna untuk memantau dan mengatur.
 
-Status: fitur inti lengkap. **Belum pernah diuji end-to-end di perangkat keras dan browser** setelah migrasi ke Supabase.
+Status: fitur inti lengkap dan sudah lulus pengujian fungsional end-to-end (ESP32, backend Render, Supabase, dan dashboard Vercel).
 
 ## 2. Aturan yang tidak boleh dilanggar
 
@@ -54,7 +54,7 @@ backend/
                            http-errors, profile-photo-validation, ttl-cache
   supabase/migrations/     6 file SQL (init, viewer_monitoring, one_device_per_aquarium,
                            telemetry_changes, function_search_path, multi_tenant)
-  tests/                   di-.gitignore, jalankan: npm test
+  tests/                   tes otomatis PGlite, jalankan: npm test
 frontend/src/
   pages/                   Dashboard, DataHistory, Notifications, Configuration, Aquariums, Login, Register
   components/ context/ hooks/ utils/
@@ -75,7 +75,7 @@ docs/code-reference.md     ±5.900 baris: tiap file, fungsi, dan query SQL dijel
 | Aliran | Detail |
 | --- | --- |
 | Baca sensor | ESP32, tiap 5 detik (`TEMP_READ_INTERVAL_MS`), tanpa blocking |
-| Config dari dashboard | ESP32 → backend, **long polling** `GET /config?wait=2&v=<versi>` (backend menahan sampai config berubah atau 2 detik, maks 25 detik) |
+| Config dari dashboard | ESP32 → backend, **long polling** `GET /config?wait=20&v=<versi>` (backend menahan sampai config berubah atau 20 detik, maks 25 detik) |
 | Telemetri | ESP32 → backend tiap `pollFrequency` (1–60 detik, **default 30**), dan segera bila status heater, lampu, feeder, atau alarm berubah |
 | Antrean offline | `POST /telemetry/backlog`, 20 data per request |
 | Dashboard | Browser → backend tiap `pollFrequency`; tiap 2,5 detik (maks 90 detik) saat ada perintah perangkat yang menunggu |
@@ -149,10 +149,8 @@ pio run -d device                                              # compile firmwar
 
 ## 8. Yang belum selesai
 
-1. Uji end-to-end di perangkat keras dan browser (prioritas tertinggi).
-2. Tes otomatis API (peran, pembatasan akuarium, validasi telemetri, long polling).
-3. Jaga 7 file `docs/*/` tetap sinkron dengan kode.
-4. `code-reference.md` perlu tetap sinkron setelah perubahan besar.
+1. Tes otomatis API penuh (rute HTTP, validasi telemetri, long polling).
+2. Jaga file `docs/*/` dan `code-reference.md` tetap sinkron setelah perubahan besar.
 
 **Risiko yang diketahui:** `API_BASE_URL` memakai `http://` (device key tidak terenkripsi, aman hanya untuk LAN). Cache di memori backend (token 30 detik, peran 5 menit, device key 5 menit) membuat data bisa basi jika ada lebih dari satu instance. Antrean offline hilang saat listrik mati. Flash firmware sudah ±74 %.
 

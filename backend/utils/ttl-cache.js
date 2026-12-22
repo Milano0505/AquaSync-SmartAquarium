@@ -33,13 +33,13 @@ export function createTtlCache({ ttlMs, maxEntries = 500 }) {
             cacheEntries.clear();
         },
         // cache muat
-        async getOrLoad(key, loadValue) {
+        async getOrLoad(key, loadValue, { cacheNull = false } = {}) {
             const cached = get(key);
             if (cached !== undefined) return cached;
 
             const generationAtStart = invalidationGeneration;
             const value = await loadValue();
-            if (value !== null && value !== undefined && generationAtStart === invalidationGeneration) {
+            if (generationAtStart === invalidationGeneration && value !== undefined && (cacheNull || value !== null)) {
                 set(key, value);
             }
             return value;

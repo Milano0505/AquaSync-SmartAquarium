@@ -24,14 +24,11 @@ export const invalidateDeviceKeyCache = () => deviceKeyCache.clear();
 
 // verifikasi token
 async function verifyAccessToken(accessToken) {
-    const cachedClaims = verifiedTokenCache.get(accessToken);
-    if (cachedClaims) return cachedClaims;
-
-    const { data, error } = await supabaseTokenVerifier.auth.getClaims(accessToken);
-    const claims = data?.claims;
-    if (error || !claims?.sub) return null;
-    verifiedTokenCache.set(accessToken, claims);
-    return claims;
+    return verifiedTokenCache.getOrLoad(accessToken, async () => {
+        const { data, error } = await supabaseTokenVerifier.auth.getClaims(accessToken);
+        const claims = data?.claims;
+        return !error && claims?.sub ? claims : null;
+    });
 }
 
 // middleware user
@@ -58,12 +55,14 @@ export async function requireDeviceKey(req, res, next) {
     if (!deviceKey) return res.status(401).json({ message: "A valid device key is required." });
 
     const keyHash = hashDeviceKey(deviceKey);
-    let authDevice = deviceKeyCache.get(keyHash);
-    if (authDevice === undefined) {
-        const { rows } = await queryDatabase("select id, aquarium_id from devices where key_hash = $1", [keyHash]);
-        authDevice = rows[0] ? { deviceId: rows[0].id, aquariumId: rows[0].aquarium_id } : null;
-        deviceKeyCache.set(keyHash, authDevice);
-    }
+    const authDevice = await deviceKeyCache.getOrLoad(
+        keyHash,
+        async () => {
+            const { rows } = await queryDatabase("select id, aquarium_id from devices where key_hash = $1", [keyHash]);
+            return rows[0] ? { deviceId: rows[0].id, aquariumId: rows[0].aquarium_id } : null;
+        },
+        { cacheNull: true },
+    );
     if (!authDevice) return res.status(401).json({ message: "A valid device key is required." });
 
     req.authDevice = authDevice;
