@@ -7,7 +7,7 @@ File ini **tidak masuk git** (ada di `.gitignore`). Pemilik: Milano. Percakapan 
 
 Sistem IoT akuarium, sekaligus tugas kuliah IoT/embedded.
 
-* **ESP32** membaca suhu air (DS18B20), mengontrol relay heater dan lampu, membunyikan buzzer saat ada masalah.
+* **ESP32** membaca suhu air (DS18B20), mengontrol relay heater, relay lampu, dan servo pakan SG90 (carousel 18 slot), menjaga waktu offline via RTC DS3231, menampilkan status di OLED SSD1306, serta membunyikan buzzer saat suhu `< 28 °C`.
 * **Backend** Node.js/Express menyimpan semuanya di **Supabase PostgreSQL**.
 * **Dashboard** React dipakai pengguna untuk memantau dan mengatur.
 
@@ -34,7 +34,7 @@ Status: fitur inti lengkap. **Belum pernah diuji end-to-end di perangkat keras d
 
 | Komponen | Teknologi |
 | --- | --- |
-| Device | ESP32, PlatformIO + Arduino, DS18B20, 2 relay, buzzer. Satu file: `device/src/main.cpp` (±700 baris) |
+| Device | ESP32, PlatformIO + Arduino, DS18B20, 2 relay, servo SG90, RTC DS3231, OLED SSD1306, buzzer. Satu file: `device/src/main.cpp` |
 | Backend | Node.js (ESM), Express 5, `pg`. Port bawaan **3000** kalau `PORT` kosong |
 | Database | Supabase PostgreSQL, 9 tabel |
 | Frontend | React 19, Vite, Tailwind 4, React Router 7, pnpm |
@@ -75,8 +75,8 @@ docs/code-reference.md     ±5.900 baris: tiap file, fungsi, dan query SQL dijel
 | Aliran | Detail |
 | --- | --- |
 | Baca sensor | ESP32, tiap 5 detik (`TEMP_READ_INTERVAL_MS`), tanpa blocking |
-| Config dari dashboard | ESP32 → backend, **long polling** `GET /config?wait=20&v=<versi>` (backend menahan sampai config berubah atau 20 detik) |
-| Telemetri | ESP32 → backend tiap `pollFrequency` (1–60 detik, **default 30**), dan segera bila status heater, lampu, atau alarm berubah |
+| Config dari dashboard | ESP32 → backend, **long polling** `GET /config?wait=2&v=<versi>` (backend menahan sampai config berubah atau 2 detik, maks 25 detik) |
+| Telemetri | ESP32 → backend tiap `pollFrequency` (1–60 detik, **default 30**), dan segera bila status heater, lampu, feeder, atau alarm berubah |
 | Antrean offline | `POST /telemetry/backlog`, 20 data per request |
 | Dashboard | Browser → backend tiap `pollFrequency`; tiap 2,5 detik (maks 90 detik) saat ada perintah perangkat yang menunggu |
 
@@ -84,13 +84,13 @@ docs/code-reference.md     ±5.900 baris: tiap file, fungsi, dan query SQL dijel
 
 ### Firmware (`device/src/main.cpp`)
 
-* `loop()` di **core 1**: sensor → heater → jadwal lampu → alarm. Didaftarkan ke Task Watchdog.
-* `telemetryTask` dan `configLongPollTask` di **core 0**: HTTP bersifat blocking, jadi dipisah supaya heater tidak ikut tertahan.
-* **Circular buffer** `backlogQueue` (120 data, hanya di RAM) menampung telemetri saat offline. Ada `backlogHeadIndex` dan `backlogSize`. Saat penuh, data tertua ditimpa. Batch dibebaskan hanya setelah backend menjawab.
-* Heater otomatis: nyala di bawah `targetTemp − 0,5`, mati di atas `targetTemp + 0,5`.
-* Saat boot, relay dimatikan dulu, lalu config terakhir dipulihkan dari flash (NVS).
-* Pin: DS18B20 **GPIO 4**, relay heater **GPIO 18**, relay lampu **GPIO 19**, buzzer **GPIO 5**. Relay **aktif LOW**. Tidak ada RTC, waktu dari NTP.
-* **Feeder belum ada di firmware.** Backend dan dashboard sudah punya jadwal dan *Feed Now*, tetapi firmware hanya mengirim `feederStatus: "Idle"` (stub).
+* `loop()` di **core 1**: sensor → heater → jadwal lampu & pakan → servo non-blocking → serial kalibrasi/uji relay → buzzer → OLED & RTC (I2C eksklusif di core 1). Didaftarkan ke Task Watchdog.
+* `telemetryTask` dan `configLongPollTask` di **core 0**: HTTP bersifat blocking, jadi dipisah supaya kontrol lokal tidak tertahan.
+* **Circular buffer** `backlogQueue` (120 data, hanya di RAM) menampung telemetri saat offline (termasuk status feeder). Ada `backlogHeadIndex` dan `backlogSize`. Saat penuh, data tertua ditimpa. Batch dibebaskan hanya setelah backend menjawab.
+* Heater otomatis: hysteresis `±1,0 °C` (default target `29 °C`: nyala `< 28`, mati `>= 30`). Alarm event lokal pada `<= 28 °C` / `>= 30 °C`; buzzer bunyi hanya jika suhu `< 28 °C`.
+* **Feeder SG90 (carousel 18 slot):** maju 1 slot (`20°` / `201 µs`) per pakan, balik arah di ujung jangkauan servo, dukung jadwal otomatis (maks 12) dan *Feed Now* (`lastTriggeredAt` dijaga di NVS `aquarium`/`feedTrig`, abaikan > 300 dtk), kalibrasi & uji relay via Serial Monitor (`?`, `t18on`, `tstop`).
+* Saat boot, relay dilepas dulu (`pinMode(INPUT)` untuk aktif-LOW 5 V; atau set `RELAY_ACTIVE_HIGH = true`), lalu RTC & config terakhir dipulihkan dari flash (NVS `aquarium`/`config` & `feeder`).
+* Pin: DS18B20 **GPIO 4**, buzzer **GPIO 5**, servo feeder **GPIO 13**, relay heater **GPIO 18**, relay lampu **GPIO 19**, I2C OLED (`0x3C`) + RTC DS3231 (`0x68`) **GPIO 21 (SDA) / GPIO 22 (SCL)**. Waktu dari RTC DS3231 + sinkron NTP.
 
 ### Autentikasi dan peran (multi-tenant)
 
@@ -150,10 +150,9 @@ pio run -d device                                              # compile firmwar
 ## 8. Yang belum selesai
 
 1. Uji end-to-end di perangkat keras dan browser (prioritas tertinggi).
-2. Feeder di firmware (servo atau relay, jadwal, pelaporan status).
-3. Tes otomatis API (peran, pembatasan akuarium, validasi telemetri, long polling).
-4. Jaga 7 file `docs/*/` tetap sinkron dengan kode.
-5. `code-reference.md` perlu digenerate ulang setelah perubahan besar.
+2. Tes otomatis API (peran, pembatasan akuarium, validasi telemetri, long polling).
+3. Jaga 7 file `docs/*/` tetap sinkron dengan kode.
+4. `code-reference.md` perlu tetap sinkron setelah perubahan besar.
 
 **Risiko yang diketahui:** `API_BASE_URL` memakai `http://` (device key tidak terenkripsi, aman hanya untuk LAN). Cache di memori backend (token 30 detik, peran 5 menit, device key 5 menit) membuat data bisa basi jika ada lebih dari satu instance. Antrean offline hilang saat listrik mati. Flash firmware sudah ±74 %.
 

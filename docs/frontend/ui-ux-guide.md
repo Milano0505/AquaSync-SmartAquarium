@@ -71,10 +71,10 @@ flowchart TD
 
 ### Dashboard (`/dashboard`)
 
-- **Overview:** Current temperature, heater/lamp/feeder status, Online/Offline badge, live local clock, temperature area chart, 5 latest history rows, and 5 latest alerts.
-- **Temperature:** Switch between `Automatic` and `Manual`, adjust target temp (`10–35 °C`), min/max alarm thresholds (`0–40 °C`), and display unit (`°C` / `°F`—always stored in Celsius).
-- **Lighting:** `Automatic` or `Manual`, daily schedule (`hh:mm AM/PM`, supports overnight ranges), and 7-day average daily ON hours.
-- **Feeder:** Up to 12 feeding schedules and a **Feed Now** button (Manual mode only; firmware is currently a stub).
+* **Overview:** Current temperature, heater/lamp/feeder status, Online/Offline badge, live local clock, temperature area chart, 5 latest history rows, and 5 latest alerts.
+* **Temperature:** Switch between `Automatic` and `Manual`, adjust target temp (`18–35 °C` slider, default `29 °C`; backend allows `10–35 °C`), and control heater manually.
+* **Lighting:** `Automatic` or `Manual`, daily schedule (`hh:mm AM/PM`, supports overnight ranges), and 7-day average daily ON hours.
+* **Feeder:** Up to 12 daily feeding schedules (`Automatic` mode) and a **Feed Now** button (`Manual` mode) that advances the ESP32 SG90 carousel feeder by 1 slot (`20°`).
 
 ### Data History (`/history`)
 
@@ -93,9 +93,9 @@ flowchart TD
 
 ### Configuration (`/configuration`)
 
-- **Profile:** Update name, upload JPEG profile photo, change password (requires current password).
-- **System:** Set **Data Send Interval** (`pollFrequency`, `1–60 s`), timezone, and temperature unit.
-- **Alerts:** Enable/disable **Browser Notifications** while the tab is open.
+* **Profile:** Update name, upload JPEG profile photo, change password (requires current password).
+* **System:** Set **Data Send Interval** (`pollFrequency`, `1–60 s`), timezone, and temperature unit (`°C` / `°F`—always stored in Celsius).
+* **Alerts:** Set dashboard alert temperature thresholds (Min `10–30 °C`, Max `22–35 °C`, default `28–30 °C`) and enable/disable **Browser Notifications** while the tab is open.
 
 ## 5. Polling Behavior
 

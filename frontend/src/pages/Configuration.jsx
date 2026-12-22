@@ -425,7 +425,8 @@ function AlertsTab({
                     <p className="text-sm font-bold text-slate-700">Temperature Thresholds</p>
                     <p className="mt-1 text-xs leading-relaxed text-slate-500">
                         An alert is created when the water temperature leaves this range. These limits do not set the
-                        heater target or control the heater.
+                        heater target or control the heater. Device OLED alarms use the local 28–30 °C
+                        range (buzzer below 28 °C).
                     </p>
                 </div>
                 <RangeSlider
@@ -433,9 +434,9 @@ function AlertsTab({
                     valueLabel={formatTemperature(tempConfig.minTempThreshold, tempConfig.unit)}
                     value={tempConfig.minTempThreshold}
                     min={10}
-                    max={25}
+                    max={30}
                     minLabel={formatTemperature(10, tempConfig.unit)}
-                    maxLabel={formatTemperature(25, tempConfig.unit)}
+                    maxLabel={formatTemperature(30, tempConfig.unit)}
                     onChange={minTempThreshold => updateAquariumSection("tempConfig", { minTempThreshold })}
                 />
                 <RangeSlider
