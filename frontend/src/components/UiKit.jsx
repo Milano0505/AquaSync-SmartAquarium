@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 // live clock
-export function LiveClock({ timezone = "Asia/Manila" }) {
+export function LiveClock({ timezone = "Asia/Jakarta" }) {
     // clock state
     const [now, setNow] = useState(new Date());
     useEffect(() => {
@@ -12,14 +12,14 @@ export function LiveClock({ timezone = "Asia/Manila" }) {
     let datePart;
     let timePart;
     try {
-        datePart = now.toLocaleDateString("en-PH", {
+        datePart = now.toLocaleDateString("en-US", {
             timeZone: timezone,
             weekday: "short",
             month: "short",
             day: "numeric",
             year: "numeric",
         });
-        timePart = now.toLocaleTimeString("en-PH", {
+        timePart = now.toLocaleTimeString("en-US", {
             timeZone: timezone,
             hour: "2-digit",
             minute: "2-digit",

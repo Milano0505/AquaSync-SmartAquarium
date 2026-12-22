@@ -9,7 +9,7 @@ This document explains how data moves between the ESP32, backend, database, and 
 | ESP32 sensor read | Local non-blocking state machine | Every ~5.8 s |
 | ESP32 → Backend (telemetry) | `POST /telemetry` | Every `pollFrequency` (1–60 s, default 30 s) **and immediately** on heater/lamp/feeder/alarm change |
 | ESP32 → Backend (offline queue) | `POST /telemetry/backlog` | 20 readings per batch once backend is reachable |
-| ESP32 ← Backend (config) | `GET /config?wait=2&v=<ver>` (long poll) | Continuous; backend holds up to 2 s (max 25 s) until config changes |
+| ESP32 ← Backend (config) | `GET /config?wait=20&v=<ver>` (long poll) | Continuous; backend holds up to 20 s (max 25 s) until config changes |
 | Dashboard ← Backend | REST polling with JWT | Every 10 s (drops to 2.5 s for up to 90 s while waiting for a command) |
 
 > `pollFrequency` (*Data Send Interval*) only controls how often telemetry is sent. It does **not** affect heater response speed or feeder execution.
@@ -54,14 +54,14 @@ sequenceDiagram
     participant C as ESP32 Config Task
     participant L as ESP32 Loop
 
-    C->>B: GET /config?wait=2&v=ver1
+    C->>B: GET /config?wait=20&v=ver1
     F->>B: PATCH config or POST /feeder/trigger
     B->>B: Save DB & bump version
     B-->>F: 200 OK
     B-->>C: 200 New config (ver2)
     C->>C: Check Feed Now, save NVS & set flag
     L->>L: Apply heater, lamp & feeder
-    C->>B: GET /config?wait=2&v=ver2
+    C->>B: GET /config?wait=20&v=ver2
 ```
 
 * `configVersion` uses `<serverBootId>.<counter>`. If the backend restarts, `serverBootId` changes so the ESP32 immediately pulls a fresh config.

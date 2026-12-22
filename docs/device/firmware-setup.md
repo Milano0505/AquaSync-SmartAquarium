@@ -153,7 +153,7 @@ Relay test safety: automatically turns relays OFF and exits after **10 s** of re
 | `TEMP_DANGER_LOW_C` / `HIGH_C` | `28.0` / `30.0` °C | Local OLED/event danger thresholds (buzzer `< 28.0 °C`) |
 | `TEMP_READ_INTERVAL_MS` | `5000` ms | Pause between sensor reads |
 | `TEMP_SENSOR_CONVERSION_MS` | `800` ms | DS18B20 12-bit conversion wait |
-| `CONFIG_LONG_POLL_WAIT_S` | `2` s | Backend long-poll hold duration |
+| `CONFIG_LONG_POLL_WAIT_S` | `20` s | Backend long-poll hold duration |
 | `FEEDER_SLOT_COUNT` / `STEP_US` | `18` / `201.0` µs | 18-slot carousel geometry (20° per slot) |
 | `FEED_NOW_MAX_AGE_S` | `300` s | Stale *Feed Now* commands older than this are ignored |
 | `BACKLOG_MAX_READINGS` | `120` | Offline RAM queue size |

@@ -1,6 +1,6 @@
 # System Overview
 
-**Repository:** [github.com/Milano0505/WebDashboard-SmartAquarium](https://github.com/Milano0505/WebDashboard-SmartAquarium)
+**Repository:** [github.com/Milano0505/AquaSync-SmartAquarium](https://github.com/Milano0505/AquaSync-SmartAquarium)
 
 ## 1. Project Description (Problem & Solution)
 

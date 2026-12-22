@@ -36,7 +36,7 @@ const toDateKey = (year, month, day) => `${year}-${String(month + 1).padStart(2,
 
 // format datetime
 const formatRecordDateTime = timestamp =>
-    new Date(timestamp).toLocaleString("en-PH", { dateStyle: "short", timeStyle: "short" });
+    new Date(timestamp).toLocaleString("en-US", { dateStyle: "short", timeStyle: "short" });
 
 // format time
 const formatRecordTime = timestamp =>
@@ -425,7 +425,7 @@ function HistoryCalendarTab({ records }) {
                 <div>
                     <div className="mb-3">
                         <p className="text-sm font-bold text-slate-800">
-                            {new Date(`${selectedDate}T00:00:00`).toLocaleDateString("en-PH", {
+                            {new Date(`${selectedDate}T00:00:00`).toLocaleDateString("en-US", {
                                 weekday: "long",
                                 year: "numeric",
                                 month: "long",
@@ -464,7 +464,7 @@ export default function DataHistoryPage() {
     const { activeAquariumId } = useAuth();
     // state
     const [records, setRecords] = useState([]);
-    const [timezone, setTimezone] = useState("Asia/Manila");
+    const [timezone, setTimezone] = useState("Asia/Jakarta");
     const [isLoading, setIsLoading] = useState(true);
     const [loadError, setLoadError] = useState("");
     const [activeTab, setActiveTab] = useState("table");
@@ -476,7 +476,7 @@ export default function DataHistoryPage() {
             .then(([{ telemetryRecords }, aquarium]) => {
                 if (!isMounted) return;
                 setRecords(telemetryRecords);
-                setTimezone(aquarium?.systemConfig?.timezone || "Asia/Manila");
+                setTimezone(aquarium?.systemConfig?.timezone || "Asia/Jakarta");
             })
             .catch(error => isMounted && setLoadError(error.message || "Could not load telemetry history."))
             .finally(() => isMounted && setIsLoading(false));
