@@ -6,13 +6,13 @@ An IoT monitoring and control system for aquariums — [GitHub Repository](https
 
 Maintaining a stable aquarium environment manually is error-prone: sudden water temperature swings, forgotten lighting schedules, or a faulty heater while the owner is away can harm aquatic life, and sharing aquarium care across multiple people is hard to coordinate.
 
-* **Continuous sensing & local fail-safe:** The ESP32 reads water temperature (DS18B20), automates heater hysteresis and daily lighting schedules, sounds a local buzzer on faults, and cuts off the heater if the sensor fails or water reaches `>= 36 °C`—even without Wi-Fi.
+* **Continuous sensing & local fail-safe:** The ESP32 reads water temperature (DS18B20), automates heater hysteresis (`±1.0 °C`), daily lighting schedules, and an 18-slot servo feeder (SG90), keeps time offline via RTC (DS3231), renders live status on an OLED (SSD1306), sounds a local buzzer below `28 °C`, and cuts off the heater if the sensor fails or water reaches `>= 36 °C`—even without Wi-Fi.
 * **Remote monitoring & control:** Users view live temperature, actuator states, historical telemetry, and alerts (including offline detection and abnormal restart reports) from any browser, and push config changes immediately via HTTP long polling.
 * **Multi-tenant collaboration:** Each aquarium has one `owner`, approved `member`s who can adjust controls, and `viewer`s who can monitor and request to join.
 
 ## System Architecture
 
-* **Device (ESP32):** Reads water temperature (DS18B20), controls heater and lamp relays, drives the alarm buzzer, and communicates with the backend over HTTP(S).
+* **Device (ESP32):** Reads water temperature (DS18B20), controls heater/lamp relays and an SG90 carousel feeder, keeps offline time via DS3231 RTC, displays live status on an SSD1306 OLED, drives the low-temp alarm buzzer, and communicates with the backend over HTTP(S).
 * **Backend (Node.js / Express 5):** Single entry point to the database. Handles validation, JWT and device-key authentication, multi-tenant role checks, and offline detection.
 * **Database & Auth (Supabase):** Stores users, aquariums, device state, telemetry history, and notifications. Handles user login.
 * **Frontend (React + Vite + Tailwind CSS):** Web dashboard for real-time monitoring, configuration, history, alerts, and aquarium/device management.

@@ -4,11 +4,11 @@
 
 ## 1. Project Description (Problem & Solution)
 
-**Problem:** Keeping aquarium water at a safe temperature and maintaining consistent daily lighting manually requires constant attention. Temperature fluctuations, forgotten lights, or a stuck heater while nobody is home can stress or kill fish, and coordinating care among multiple caretakers lacks visibility and access control.
+**Problem:** Keeping aquarium water at a safe temperature, maintaining daily lighting, and feeding fish on schedule manually requires constant attention. Temperature fluctuations, forgotten lights or feedings, or a stuck heater while nobody is home can stress or kill fish, and coordinating care among multiple caretakers lacks visibility and access control.
 
-**Solution:** Smart Aquarium Control automates temperature and lighting locally on an **ESP32** while giving users remote visibility, alerts, and multi-user management through a **React web dashboard** backed by **Express** and **Supabase PostgreSQL**:
+**Solution:** Smart Aquarium Control automates temperature, lighting, and feeding locally on an **ESP32** while giving users remote visibility, alerts, and multi-user management through a **React web dashboard** backed by **Express** and **Supabase PostgreSQL**:
 
-* **Local automation & safety:** The ESP32 samples a DS18B20 probe, switches heater/lamp relays using hysteresis and NTP schedules, queues telemetry in RAM during outages, and enforces a hardware-side heater shutoff (`>= 36 °C` or sensor fault) regardless of network status.
+* **Local automation & safety:** The ESP32 samples a DS18B20 probe, switches heater/lamp relays (`±1.0 °C` heater hysteresis, default `29 °C`) and an SG90 carousel feeder using RTC + NTP schedules, renders live status on an OLED, queues telemetry in RAM during outages, and enforces a hardware-side heater shutoff (`>= 36 °C` or sensor fault) regardless of network status.
 * **Centralized backend & alerts:** Express validates all inputs, stores realtime state and throttled history, runs a background offline watchdog, and pushes config updates to ESP32 devices via HTTP long polling.
 * **Multi-tenant access:** Users sign in with Supabase Auth and interact with aquariums under per-aquarium roles (`owner`, `member`, `viewer`).
 
@@ -16,7 +16,7 @@
 
 | Component | Stack | Role |
 | --- | --- | --- |
-| Device | ESP32, DS18B20, 2-channel relay, buzzer (C++ / PlatformIO) | Reads temperature, controls heater & lamp, runs local fail-safe & alarms |
+| Device | ESP32, DS18B20, 2-channel relay, SG90 servo, DS3231 RTC, SSD1306 OLED, buzzer (C++ / PlatformIO) | Reads temperature, controls heater, lamp & feeder, displays local status, keeps offline time, runs fail-safe & alarms |
 | Backend | Node.js, Express 5, `pg` | Single entry point to the DB; handles auth, roles, validation, and offline alerts |
 | Database & Auth | Supabase (PostgreSQL + Auth) | Persists data and manages user login |
 | Frontend | React 19, Vite, Tailwind 4, React Router 7 | Web dashboard for monitoring, control, history, and alerts |
@@ -29,6 +29,8 @@ flowchart LR
         S["DS18B20"] -->|"1-Wire"| E["ESP32"]
         E -->|"GPIO 18"| R1["Heater Relay"]
         E -->|"GPIO 19"| R2["Lamp Relay"]
+        E -->|"GPIO 13"| SV["SG90 Feeder"]
+        E <-->|"I2C 21/22"| IO["OLED + RTC"]
         E -->|"GPIO 5"| B["Buzzer"]
     end
 
@@ -65,7 +67,7 @@ Roles are calculated per request per aquarium (no global admin). See [Authentica
 
 ## 6. Known Limitations
 
-* **Feeder stub:** Dashboard and backend support feeder schedules and *Feed Now*, but the ESP32 firmware currently sends `feederStatus: "Idle"`.
+* **Local vs. dashboard alarm thresholds:** Dashboard Temperature Alerts use configurable `minTempThreshold`/`maxTempThreshold` (default `28–30 °C`), while the ESP32 OLED event banner uses fixed `<= 28 °C` / `>= 30 °C` limits and sounds the buzzer only below `28 °C`.
 * **RAM offline queue:** Offline telemetry is stored in RAM (`backlogQueue`) and is lost if power fails.
 * **Transport security:** `http://` is for trusted LAN testing only. In HTTPS mode, the firmware uses `setInsecure()` (encrypted, no CA verification).
 * **Single-instance cache:** Backend in-memory caches (JWT 30s, device key 5m, long-poll hub) assume a single backend instance.

@@ -7,12 +7,12 @@ This document explains how data moves between the ESP32, backend, database, and 
 | Direction | Mechanism | Interval / Trigger |
 | --- | --- | --- |
 | ESP32 sensor read | Local non-blocking state machine | Every ~5.8 s |
-| ESP32 → Backend (telemetry) | `POST /telemetry` | Every `pollFrequency` (1–60 s, default 30 s) **and immediately** on heater/lamp/alarm change |
+| ESP32 → Backend (telemetry) | `POST /telemetry` | Every `pollFrequency` (1–60 s, default 30 s) **and immediately** on heater/lamp/feeder/alarm change |
 | ESP32 → Backend (offline queue) | `POST /telemetry/backlog` | 20 readings per batch once backend is reachable |
-| ESP32 ← Backend (config) | `GET /config?wait=20&v=<ver>` (long poll) | Continuous; backend holds up to 20 s until config changes |
+| ESP32 ← Backend (config) | `GET /config?wait=2&v=<ver>` (long poll) | Continuous; backend holds up to 2 s (max 25 s) until config changes |
 | Dashboard ← Backend | REST polling with JWT | Every 10 s (drops to 2.5 s for up to 90 s while waiting for a command) |
 
-> `pollFrequency` (*Data Send Interval*) only controls how often telemetry is sent. It does **not** affect heater response speed.
+> `pollFrequency` (*Data Send Interval*) only controls how often telemetry is sent. It does **not** affect heater response speed or feeder execution.
 
 ## 2. Telemetry Flow (Sensor → Dashboard)
 
@@ -23,7 +23,7 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant F as Dashboard
 
-    E->>E: Read sensor & control heater
+    E->>E: Read sensor & control actuators
     E->>B: POST /telemetry
     B->>DB: Update device_state
     B->>DB: Insert history if needed
@@ -36,7 +36,7 @@ sequenceDiagram
 **Backend history throttling:** To save storage, `telemetry_history` only inserts a row when:
 
 1. Heater, lamp, or feeder state changes, OR
-2. Temperature crosses `minTempThreshold` / `maxTempThreshold`, OR
+2. Temperature crosses `minTempThreshold` / `maxTempThreshold` (default `28–30 °C`), OR
 3. At least ~60 seconds have passed since the last history entry (55 s with slack).
 
 **ESP32 response handling:**
@@ -45,7 +45,7 @@ sequenceDiagram
 * `4xx`: Treated as done (invalid payload/key is not retried in the backlog).
 * `5xx` / timeout / Wi-Fi down: Queued in RAM backlog and retried after 3 s.
 
-## 3. Control Flow (Dashboard → Relay)
+## 3. Control Flow (Dashboard → Relay & Feeder)
 
 ```mermaid
 sequenceDiagram
@@ -54,21 +54,22 @@ sequenceDiagram
     participant C as ESP32 Config Task
     participant L as ESP32 Loop
 
-    C->>B: GET /config?wait=20&v=ver1
-    F->>B: PATCH /temperature-config
+    C->>B: GET /config?wait=2&v=ver1
+    F->>B: PATCH config or POST /feeder/trigger
     B->>B: Save DB & bump version
     B-->>F: 200 OK
     B-->>C: 200 New config (ver2)
-    C->>C: Save NVS & set flag
-    L->>L: Apply heater & lamp
-    C->>B: GET /config?wait=20&v=ver2
+    C->>C: Check Feed Now, save NVS & set flag
+    L->>L: Apply heater, lamp & feeder
+    C->>B: GET /config?wait=2&v=ver2
 ```
 
 * `configVersion` uses `<serverBootId>.<counter>`. If the backend restarts, `serverBootId` changes so the ESP32 immediately pulls a fresh config.
 * The ESP32 writes to NVS flash **only if the config actually changed** (`memcmp`).
+* For **Feed Now**, `POST /api/aquariums/:id/feeder/trigger` updates `feeder_last_triggered_at` and wakes long-polling devices. The ESP32 compares `lastTriggeredAt` against NVS (`aquarium`/`feedTrig`), ignores triggers older than `300 s`, advances the SG90 servo by 1 slot (`20°`), and reports `feederStatus: "Active"` then `"Idle"`.
 * While `configApplyPending` is true, telemetry pauses briefly so stale actuator states are not reported.
 
-## 4. Offline Queue Flow
+## 4. Offline Queue & RTC Timekeeping Flow
 
 ```mermaid
 flowchart TD
@@ -81,9 +82,10 @@ flowchart TD
     C -->|"No"| H["Wait"]
 ```
 
-* Capacity: **120 readings** in RAM (~6.2 KB circular buffer). When full, the oldest entry is overwritten.
-* Deduplication: Identical status within 60 s is skipped, covering ~2 hours offline.
-* Safe drain: Slots are freed only **after** the backend responds (`201` or `400`). Duplicates are ignored via unique `(aquarium_id, recorded_at)`.
+* **Offline clock:** On boot and every `60 s` while Wi-Fi is down, the ESP32 seeds system time from the DS3231 RTC (`UTC`) so lamp/feeder schedules and `measuredAt` timestamps stay accurate offline. When NTP syncs, the RTC is updated automatically.
+* **Capacity:** **120 readings** in RAM circular buffer. When full, the oldest entry is overwritten.
+* **Deduplication:** Identical status (heater, lamp, feeder, event) within 60 s is skipped, covering ~2 hours offline.
+* **Safe drain:** Slots are freed only **after** the backend responds (`201` or `400`). Duplicates are ignored via unique `(aquarium_id, recorded_at)`.
 
 ## 5. Online / Offline Detection
 

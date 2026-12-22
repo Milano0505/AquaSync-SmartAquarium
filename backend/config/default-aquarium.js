@@ -10,8 +10,8 @@ export function createDefaultAquariumConfig() {
         },
         tempConfig: {
             unit: "Celsius",
-            targetTemp: 24,
-            minTempThreshold: 20,
+            targetTemp: 29,
+            minTempThreshold: 28,
             maxTempThreshold: 30,
             mode: "MANUAL",
             manualControlState: "OFF",

@@ -10,25 +10,25 @@ import {
     updateLightingConfig,
     updateTemperatureConfig,
 } from "../api/backendApi";
-import TemperatureAreaChart from "../components/TemperatureAreaChart";
 import { PlusIcon, TrashIcon } from "../components/Icons";
+import TemperatureAreaChart from "../components/TemperatureAreaChart";
 import {
     Card,
     ErrorAlert,
     InfoField,
     LiveClock,
+    LoadingSpinner,
     ModeSelector,
     PageHeader,
     RangeSlider,
-    LoadingSpinner,
     StatusBadge,
     ToggleSwitch,
 } from "../components/UiKit";
 import { useAuth } from "../context/AuthContext";
 import {
+    formatRelativeTime,
     formatTemperature,
     formatTemperatureValue,
-    formatRelativeTime,
     getTemperatureUnitSymbol,
 } from "../utils/displayFormatters";
 
@@ -56,7 +56,7 @@ const EMPTY_REALTIME_STATE = {
     lastUpdated: null,
 };
 // default target
-const DEFAULT_TARGET_TEMP = 24;
+const DEFAULT_TARGET_TEMP = 29;
 // refresh interval
 const DASHBOARD_REFRESH_SECONDS = 10;
 // fast refresh
@@ -536,10 +536,10 @@ function TemperatureTab({ aquarium, realtimeState, isDeviceOnline, saveAquariumS
                     valueLabel={formatTemperature(targetTemp, tempConfig.unit)}
                     value={targetTemp}
                     min={18}
-                    max={30}
+                    max={35}
                     step={0.5}
                     minLabel={formatTemperature(18, tempConfig.unit)}
-                    maxLabel={formatTemperature(30, tempConfig.unit)}
+                    maxLabel={formatTemperature(35, tempConfig.unit)}
                     disabled={!Number.isFinite(targetTemp)}
                     onChange={setTargetDraft}
                 />

@@ -46,7 +46,7 @@ Created by `backend/config/default-aquarium.js` (everything starts Manual & OFF)
 
 ```json
 {
-    "temp_config": { "unit": "Celsius", "targetTemp": 24, "minTempThreshold": 20, "maxTempThreshold": 30, "mode": "MANUAL", "manualControlState": "OFF" },
+    "temp_config": { "unit": "Celsius", "targetTemp": 29, "minTempThreshold": 28, "maxTempThreshold": 30, "mode": "MANUAL", "manualControlState": "OFF" },
     "lighting_config": { "mode": "MANUAL", "manualControlState": "OFF", "schedule": { "startTime": null, "endTime": null, "durationHours": null, "isActive": false } },
     "feeder_config": { "mode": "MANUAL", "schedules": [] },
     "system_config": { "pollFrequency": 30, "timezone": "Asia/Jakarta" }

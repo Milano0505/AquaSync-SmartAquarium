@@ -11,7 +11,7 @@ A concise map of the most important files, functions, and modules across **Backe
 | [index.js](../backend/index.js) | `app`, `cors`, `startDeviceWatchdog()` | Express 5 entry point (default port `3000`). Configures CORS, `1mb` JSON limit, mounts `/api/health`, `/api/auth`, `/api/users`, `/api/aquariums`, `/api/hardware`, error handler, and starts offline watchdog. |
 | [config/database.js](../backend/config/database.js) | `databasePool`, `queryDatabase()`, `runInTransaction()` | `pg.Pool` connection to Supabase Session pooler (`DB_POOL_MAX`, SSL, `NUMERIC` → JS `Number`, `BEGIN`/`COMMIT`/`ROLLBACK` helper). |
 | [config/aquarium-repository.js](../backend/config/aquarium-repository.js) | `findAccessibleAquarium()`, `getAquariumById()`, `buildAquariumResponse()`, `getLightingAverageHours()` | Single place where per-aquarium roles (`viewer < member < owner`) are computed and enforced (`403` if insufficient). Supports `FOR UPDATE` row locking. |
-| [config/default-aquarium.js](../backend/config/default-aquarium.js) | `createDefaultAquariumConfig()` | Returns safe default JSONB configs (Manual mode, Heater & Lamp OFF, `pollFrequency: 30`, `Asia/Jakarta`). |
+| [config/default-aquarium.js](../backend/config/default-aquarium.js) | `createDefaultAquariumConfig()` | Returns safe default JSONB configs (Manual mode, Heater & Lamp OFF, `targetTemp: 29`, `28–30 °C` thresholds, `pollFrequency: 30`, `Asia/Jakarta`). |
 
 ### Middleware & Routes
 
@@ -41,26 +41,30 @@ A concise map of the most important files, functions, and modules across **Backe
 
 ## 2. Device Firmware (`device/`)
 
-All firmware logic lives in [device/src/main.cpp](../device/src/main.cpp) (configured by [platformio.ini](../device/platformio.ini) and [secrets.example.h](../device/include/secrets.example.h)).
+All firmware logic lives in [device/src/main.cpp](../device/src/main.cpp) (configured by [platformio.ini](../device/platformio.ini) with `OneWire`, `DallasTemperature`, `ArduinoJson`, `RTClib`, `Adafruit GFX Library`, `Adafruit SSD1306`, `ESP32Servo`, and [secrets.example.h](../device/include/secrets.example.h)).
 
 ### Data Structures
 
-* `DashboardConfig` — Active control settings (saved as a raw struct blob to NVS flash).
-* `DeviceStatus` — Latest sensor reading, heater/lamp relay states, and active alarm `event`.
-* `BacklogReading` — Single offline queue slot (`measuredAt`, `temperature`, states, `event`) inside `backlogQueue[120]`.
+* `DashboardConfig` — Active control settings including up to 12 feeder schedules (saved as a raw struct blob to NVS `aquarium`/`config`).
+* `DeviceStatus` — Latest sensor reading, heater/lamp/feeder states, and active alarm `event`.
+* `BacklogReading` — Single offline queue slot (`measuredAt`, `temperature`, heater/lamp/feeder states, `event`) inside `backlogQueue[120]`.
+* `FeederPhase` — Non-blocking servo state machine (`FEED_IDLE`, `FEED_MOVING`, `FEED_SETTLING`).
 
 ### Core Functions by Role
 
 | Area | Functions | Behavior |
 | --- | --- | --- |
-| **Boot & Main Loop (Core 1)** | `setup()`, `loop()`, `initRelayPin()` | Forces relays OFF before `pinMode(OUTPUT)`, restores NVS config, starts Wi-Fi and Core 0 tasks, enables `enableLoopWDT()`. |
-| **Cross-Core Sync** | `runLocked()`, `getConfigSnapshot()`, `getStatusSnapshot()` | Spinlock (`portENTER_CRITICAL`) snapshot copies shared safely between Core 0 and Core 1; `configApplyPending` signals new config. |
-| **Temperature & Heater** | `updateTempSensorAndHeater()`, `applyHeaterControl()`, `setHeaterRelay()` | Non-blocking DS18B20 state machine (`5 s` interval + `800 ms` conversion). Forces heater OFF on `NAN` or `>= 36.0 °C`; `±0.5 °C` hysteresis in auto mode. |
-| **Lighting & Time** | `applyLampControl()`, `isMinuteInSchedule()`, `applyTimezone()`, `getLocalMinuteOfDay()` | NTP sync via 25-entry POSIX table (`TIMEZONE_POSIX_TABLE`); supports overnight schedules. |
-| **Alarms & Persistence** | `setAlarmEvent()`, `updateBuzzer()`, `loadConfigFromFlash()`, `storeConfigAndSaveToFlash()` | 150 ms/1 s buzzer pulse; writes NVS (`aquarium`/`config`) only when `memcmp` detects changes. |
-| **Networking (Core 0)** | `configLongPollTask()`, `fetchConfigFromBackend()`, `telemetryTask()`, `sendTelemetry()`, `sendHttpRequest()` | Long-polls `/config?wait=20&v=<ver>` and posts telemetry on state change or every `pollFrequency` seconds with `x-device-key`. |
+| **Boot & Main Loop (Core 1)** | `setup()`, `loop()`, `relayDrive()`, `initRelayPin()` | Releases relays OFF (`INPUT` high-Z for active-LOW), initializes I2C (OLED + RTC), servo PWM, DS18B20, restores NVS config, starts Wi-Fi and Core 0 tasks, enables `enableLoopWDT()`. |
+| **Cross-Core Sync** | `LockGuard`, `getConfigSnapshot()`, `getStatusSnapshot()` | RAII spinlock (`portENTER_CRITICAL`) snapshot copies shared safely between Core 0 and Core 1; `configApplyPending` and `feedNowRequested` signal Core 1. |
+| **Temperature & Heater** | `updateTempSensorAndHeater()`, `applyHeaterControl()`, `setHeaterRelay()` | Non-blocking DS18B20 state machine (`5 s` interval + `800 ms` conversion). Forces heater OFF on `NAN` or `>= 36.0 °C`; `±1.0 °C` hysteresis in auto mode (default target `29 °C`); local danger events at `<= 28.0 °C` / `>= 30.0 °C`. |
+| **Lighting & Time (RTC + NTP)** | `applyLampControl()`, `isMinuteInSchedule()`, `applyTimezone()`, `seedSystemTimeFromRtc()`, `syncRtcFromNtpIfNeeded()`, `updateWifiTime()` | Seeds UTC time from DS3231 (`0x68`) offline, updates RTC on NTP sync via `onNtpSynced()`, maps 25 POSIX timezones, supports overnight lamp schedules. |
+| **Servo Feeder (SG90)** | `loadFeederState()`, `saveFeederState()`, `startFeeding()`, `feederBeginMove()`, `updateFeeder()`, `applyFeederControl()`, `handleFeedTrigger()` | Advances 18-slot carousel by 1 slot (`20°` / `201 µs`) smoothly at `500 µs/s`, reverses at endpoints, persists `homeUs`/`pos` in NVS (`feeder`), handles up to 12 daily schedules and *Feed Now* (`aquarium`/`feedTrig`, `300 s` max age). |
+| **OLED Display** | `showBootMessage()`, `updateDisplay()` | Renders time, Wi-Fi/API or offline-since timestamp, large temperature, target/mode, actuator states, and inverted alarm banner on SSD1306 (`0x3C`) every `1 s`. |
+| **Serial Calibration & Relay Test** | `handleFeederCalibrationSerial()`, `runFeederCalCommand()`, `runRelayTestCommand()`, `updateRelayTest()` | 115200-baud Serial CLI for servo alignment (`?`, `+`, `-`, `]`, `[`, `h`, `n`, `b`, `r`, `g`, `f`) and time-limited relay polarity testing (`t18on`/`off`, `t19on`/`off`, `t18l`/`h`, `t19l`/`h`, `tstop`). |
+| **Alarms & Persistence** | `setAlarmEvent()`, `updateBuzzer()`, `loadConfigFromFlash()`, `storeConfigAndSaveToFlash()` | 150 ms/1 s buzzer pulse when water temp `< 28.0 °C`; writes NVS (`aquarium`/`config`) only when `memcmp` detects changes. |
+| **Networking (Core 0)** | `configLongPollTask()`, `fetchConfigFromBackend()`, `telemetryTask()`, `sendTelemetry()`, `sendHttpRequest()` | Long-polls `/config?wait=2&v=<ver>` and posts telemetry on state change (heater/lamp/feeder/event) or every `pollFrequency` seconds with `x-device-key`. |
 | **Offline Buffer** | `enqueueBacklogReading()`, `sendBacklogBatch()` | Circular buffer (`backlogHeadIndex`, `backlogSize`) overwriting oldest when full; sends 20 items/batch and frees slots only after backend confirmation. |
-| **Watchdog & Recovery** | `restartIfNetworkTasksStalled()`, `getAbnormalBootReason()` | Restarts ESP32 (relays OFF first) if Core 0 heartbeats stall `> 120 s`; uses `RTC_NOINIT_ATTR` marker and reports abnormal resets once. |
+| **Watchdog & Recovery** | `restartIfNetworkTasksStalled()`, `getAbnormalBootReason()` | Restarts ESP32 (relays OFF via `relayDrive()`) if Core 0 heartbeats stall `> 120 s`; uses `RTC_NOINIT_ATTR` marker and reports abnormal resets once. |
 
 ---
 
