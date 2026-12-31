@@ -34,47 +34,6 @@ Pin assignments, I2C addresses, servo limits, and relay logic levels below are v
 
 ## 3. Wiring Schematic
 
-```text
-                 5V POWER SUPPLY (USB / Adapter)
-                     │               │
-                     │ 5V            │ GND
- ┌───────────────────┴───────────────┴─────────────────────────┐
- │                        ESP32 DevKit                         │
- │                                                             │
- │  3V3 ─────────────┬──────────────┐                          │
- │                   │              │                          │
- │               [ 4.7 kΩ ]         │ VDD                      │
- │                   │              │                          │
- │  GPIO 4  ─────────┴─────────────►│ DQ  ┌──────────────┐     │
- │  GND ────────────────────────────│ GND │   DS18B20    │     │
- │                                        └──────────────┘     │
- │  GPIO 18 ──────────► IN1 ┐                                  │
- │  GPIO 19 ──────────► IN2 ├─ 2-CH RELAY (Active LOW)         │
- │  5V (VIN) ─────────► VCC │                                  │
- │  GND ──────────────► GND ┘                                  │
- │                                                             │
- │  GPIO 13 ──────────► SIG ┐                                  │
- │  5V ───────────────► VCC ├─ SG90 SERVO (18-Slot Carousel)   │
- │  GND ──────────────► GND ┘                                  │
- │                                                             │
- │  GPIO 21 (SDA) ────┬─────────► SDA ┌──────────────────┐     │
- │  GPIO 22 (SCL) ────┼──┬──────► SCL │ OLED SSD1306     │     │
- │  3V3 / GND ────────┼──┼──────► PWR │ (0x3C)           │     │
- │                    │  │            └──────────────────┘     │
- │                    └──┼──────► SDA ┌──────────────────┐     │
- │                       └──────► SCL │ RTC DS3231       │     │
- │  3V3 / GND ──────────────────► PWR │ (0x68)           │     │
- │                                    └──────────────────┘     │
- │  GPIO 5  ──────────► (+) ACTIVE BUZZER (-) ── GND           │
- └─────────────────────────────────────────────────────────────┘
-
- AC LOAD SIDE (isolated by relay contacts):
-
-   Live (L) ──► [FUSE] ──► RELAY1 COM ──[NO]──► HEATER ──┐
-   Live (L) ──► [FUSE] ──► RELAY2 COM ──[NO]──► LAMP   ──┤
-   Neutral (N) ──────────────────────────────────────────┴──► N
-```
-
 ```mermaid
 flowchart TB
     PSU["5V Power"] --> ESP["ESP32"]
