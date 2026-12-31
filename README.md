@@ -1,13 +1,13 @@
 # Smart Aquarium Control (AquaSync)
 
-An IoT monitoring and control system for aquariums — [GitHub Repository](https://github.com/Milano0505/AquaSync-SmartAquarium).
+An IoT monitoring and control system for aquariums
 
 ## Project Description
 
 Maintaining a stable aquarium environment manually is error-prone: sudden water temperature swings, forgotten lighting schedules, or a faulty heater while the owner is away can harm aquatic life, and sharing aquarium care across multiple people is hard to coordinate.
 
-* **Continuous sensing & local fail-safe:** The ESP32 reads water temperature (DS18B20), automates heater hysteresis (`±1.0 °C`), daily lighting schedules, and an 18-slot servo feeder (SG90), keeps time offline via RTC (DS3231), renders live status on an OLED (SSD1306), sounds a local buzzer below `28 °C`, and cuts off the heater if the sensor fails or water reaches `>= 36 °C`—even without Wi-Fi.
-* **Remote monitoring & control:** Users view live temperature, actuator states, historical telemetry, and alerts (including offline detection and abnormal restart reports) from any browser, and push config changes immediately via HTTP long polling.
+* **Continuous sensing & local fail-safe:** The ESP32 reads water temperature (DS18B20), automates heater hysteresis, daily lighting schedules, and an 18-slot servo feeder (SG90), keeps time offline via RTC (DS3231), renders live status on an OLED (SSD1306), sounds a local buzzer below `28 °C`, and cuts off the heater if the sensor fails or water reaches `>= 36 °C`.
+* **Remote monitoring & control:** Users view live temperature, actuator states, historical telemetry, and alerts from any browser, and push config changes immediately via HTTP long polling.
 * **Multi-tenant collaboration:** Each aquarium has one `owner`, approved `member`s who can adjust controls, and `viewer`s who can monitor and request to join.
 
 ## System Architecture
